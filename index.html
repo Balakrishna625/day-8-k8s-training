@@ -1,0 +1,1126 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Cloud-Native Kubernetes Architecture | Enterprise Deep Dive</title>
+    <link rel="stylesheet" href="styles.css">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+</head>
+<body>
+    <!-- Navigation -->
+    <nav class="navbar">
+        <div class="nav-brand">
+            <div class="presidio-logo">
+                <span class="presidio-icon">🏢</span>
+                <div class="brand-text">
+                    <span class="presidio-name">Presidio</span>
+                    <span class="training-label">Training Program</span>
+                </div>
+            </div>
+        </div>
+        <div class="nav-progress">
+            <div class="progress-bar" id="progressBar"></div>
+        </div>
+        <div class="nav-links">
+            <a href="#intro" class="nav-link active">Intro</a>
+            <a href="#architecture" class="nav-link">Architecture</a>
+            <a href="#kustomize" class="nav-link">Kustomize</a>
+            <a href="#keda" class="nav-link">KEDA</a>
+            <a href="#karpenter" class="nav-link">Karpenter</a>
+            <a href="#eksctl" class="nav-link">eksctl</a>
+            <a href="#openshift" class="nav-link">OpenShift</a>
+            <a href="#operators" class="nav-link">Operators</a>
+        </div>
+    </nav>
+
+    <!-- Section 0: Landing -->
+    <section id="intro" class="section landing">
+        <div class="stars"></div>
+        <div class="content-wrapper">
+            <h1 class="title-massive">
+                <span class="gradient-text">DAY 8</span><br>
+                Kubernetes Training
+            </h1>
+            <p class="subtitle">From containers to enterprise orchestration</p>
+            <p class="training-info">Master cloud-native deployments with EKS, KEDA, Karpenter & OpenShift</p>
+            <div class="tech-badges">
+                <span class="badge">☸️ Kubernetes on EKS</span>
+                <span class="badge">🚀 KEDA Autoscaling</span>
+                <span class="badge">⚡ Karpenter</span>
+                <span class="badge">🔧 Kustomize</span>
+                <span class="badge">🎯 OpenShift</span>
+                <span class="badge">🔮 Operators</span>
+            </div>
+            <div class="training-meta">
+                <div class="meta-item">
+                    <span class="meta-icon">📚</span>
+                    <span class="meta-text">7 Core Topics</span>
+                </div>
+            </div>
+            <button class="cta-button" onclick="document.getElementById('architecture').scrollIntoView({behavior: 'smooth'})">
+                Begin Training →
+            </button>
+        </div>
+    </section>
+
+    <!-- Section 1: Cloud K8s Architecture -->
+    <section id="architecture" class="section">
+        <div class="section-header">
+            <span class="section-number">01</span>
+            <h2>EKS Overview</h2>
+            <p class="section-subtitle">What actually happens behind the scenes?</p>
+        </div>
+        
+        <div class="explanation-block">
+            <h3>🤔 Understanding Cloud Kubernetes Architecture</h3>
+            <p>When you deploy Kubernetes on AWS using <strong>EKS (Elastic Kubernetes Service)</strong>, AWS takes care of the heavy lifting. Unlike running Kubernetes on your own servers, you don't need to worry about:</p>
+            <ul class="benefit-list">
+                <li>Patching and upgrading the Kubernetes control plane</li>
+                <li>Ensuring high availability of master nodes</li>
+                <li>Backing up etcd (the Kubernetes database)</li>
+                <li>Managing control plane security</li>
+            </ul>
+            <p>This separation into <strong>control plane</strong> (AWS managed) and <strong>data plane</strong> (you manage) is the fundamental architecture of managed Kubernetes services.</p>
+        </div>
+
+        <div class="content-grid">
+            <div class="diagram-container">
+                <h3 class="diagram-title">EKS Control Plane vs Data Plane</h3>
+                <svg id="k8s-architecture" class="architecture-svg" viewBox="0 0 800 600"></svg>
+                <div class="legend">
+                    <div class="legend-item"><span class="dot aws"></span> AWS Managed</div>
+                    <div class="legend-item"><span class="dot user"></span> User Managed</div>
+                </div>
+            </div>
+
+            <div class="info-panel">
+                <div class="info-card highlight">
+                    <h4>⚙️ Control Plane (AWS Managed)</h4>
+                    <ul class="component-list">
+                        <li><code>kube-apiserver</code> - API Gateway</li>
+                        <li><code>etcd</code> - Key-Value Store</li>
+                        <li><code>kube-scheduler</code> - Pod Placement</li>
+                        <li><code>controller-manager</code> - State Reconciliation</li>
+                    </ul>
+                </div>
+
+                <div class="info-card">
+                    <h4>🖥️ Data Plane (You Manage)</h4>
+                    <ul class="component-list">
+                        <li><code>kubelet</code> - Node Agent</li>
+                        <li><code>kube-proxy</code> - Network Rules</li>
+                        <li><code>containerd</code> - Container Runtime</li>
+                    </ul>
+                </div>
+
+                <div class="workflow-box">
+                    <h4>📊 What happens when you run:</h4>
+                    <div class="code-block">
+                        <pre><code>kubectl scale deployment myapp --replicas=5</code></pre>
+                    </div>
+                    <div class="workflow-steps" id="scaleWorkflow">
+                        <div class="step">1️⃣ API Server updates desired state in etcd</div>
+                        <div class="step">2️⃣ Scheduler finds nodes with available resources</div>
+                        <div class="step">3️⃣ Kubelet pulls container image</div>
+                        <div class="step">4️⃣ Kube-proxy updates load balancing</div>
+                        <div class="step">5️⃣ Controllers ensure replicas = 5</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="explanation-block">
+            <h3>🔄 The Kubernetes Reconciliation Loop</h3>
+            <p>Kubernetes works on a <strong>declarative model</strong> - you don't tell it "how" to do something, you tell it "what" you want. The controllers constantly watch the actual state and compare it to your desired state, making changes to reconcile any differences.</p>
+            <p>This is why Kubernetes is self-healing. If a pod crashes, the controller notices the actual state (4 pods) doesn't match desired state (5 pods) and creates a new one automatically.</p>
+        </div>
+
+        <div class="key-concept">
+            <div class="concept-icon">💡</div>
+            <div>
+                <strong>Declarative Model:</strong> You declare desired state, Kubernetes makes it happen.
+                <br><span class="muted">This is the heart of Kubernetes philosophy</span>
+            </div>
+        </div>
+    </section>
+
+    <!-- Section 2: Kustomize -->
+    <section id="kustomize" class="section dark">
+        <div class="section-header">
+            <span class="section-number">02</span>
+            <h2>Kustomize</h2>
+            <p class="section-subtitle">Stop maintaining 4 versions of the same YAML</p>
+        </div>
+
+        <div class="explanation-block">
+            <h3>❓ Why Kustomize?</h3>
+            <p>In real-world projects, you need to deploy the same application across multiple environments - dev, staging, production, DR. Each environment has slight differences:</p>
+            <ul class="benefit-list">
+                <li>Dev uses 1 replica, Prod uses 10 replicas</li>
+                <li>Dev has lower resource limits, Prod has higher</li>
+                <li>Different environment variables (API endpoints, database URLs)</li>
+                <li>Different ingress hostnames</li>
+            </ul>
+            <p><strong>The problem:</strong> Most teams copy-paste entire YAML files for each environment. This creates maintenance nightmares - change one label and you update 4+ files.</p>
+            <p><strong>Kustomize solution:</strong> Keep one base YAML with common configuration. Create small "patches" for each environment that only specify the differences. Kustomize merges them at build time.</p>
+            <p class="highlight-text">🎯 <strong>Key benefit:</strong> DRY principle (Don't Repeat Yourself) for Kubernetes manifests. GitOps-friendly and works natively with <code>kubectl</code>.</p>
+        </div>
+
+        <div class="content-grid">
+            <div class="problem-solution">
+                <div class="problem-box">
+                    <h4>❌ The Problem</h4>
+                    <div class="file-tree">
+                        <div class="file">📄 deployment-dev.yaml</div>
+                        <div class="file">📄 deployment-staging.yaml</div>
+                        <div class="file">📄 deployment-prod.yaml</div>
+                        <div class="file">📄 deployment-dr.yaml</div>
+                    </div>
+                    <p class="problem-text">One label changes → update 4 files 😤</p>
+                </div>
+
+                <div class="arrow-divider">→</div>
+
+                <div class="solution-box">
+                    <h4>✅ Kustomize Way</h4>
+                    <div class="file-tree">
+                        <div class="folder">📁 base/</div>
+                        <div class="file indent">📄 deployment.yaml</div>
+                        <div class="folder">📁 overlays/</div>
+                        <div class="file indent">📁 dev/</div>
+                        <div class="file indent">📁 prod/</div>
+                    </div>
+                    <p class="solution-text">Base + Patches = Clean repo ✨</p>
+                </div>
+            </div>
+
+            <div class="diagram-container">
+                <h3 class="diagram-title">Kustomize Build Process</h3>
+                <svg id="kustomize-flow" class="architecture-svg" viewBox="0 0 800 400"></svg>
+            </div>
+        </div>
+
+        <div class="code-showcase">
+            <div class="code-panel">
+                <h4>📁 Base Deployment</h4>
+                <div class="file-label">base/deployment.yaml</div>
+                <div class="code-block">
+<pre><code>apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: webapp
+spec:
+  replicas: 1
+  template:
+    spec:
+      containers:
+      - name: web
+        image: nginx:latest
+        resources:
+          requests:
+            cpu: "200m"</code></pre>
+                </div>
+            </div>
+
+            <div class="plus-sign">+</div>
+
+            <div class="code-panel">
+                <h4>🔧 Dev Patch</h4>
+                <div class="file-label">overlays/dev/kustomization.yaml + patch.yaml</div>
+                <div class="code-block">
+<pre><code>resources: [../../base]
+patchesStrategicMerge: [patch.yaml]
+---
+spec:
+  replicas: 2
+  template:
+    spec:
+      containers:
+      - name: web
+        resources:
+          requests: {cpu: "300m"}
+          limits: {cpu: "500m"}</code></pre>
+                </div>
+            </div>
+
+            <div class="plus-sign">+</div>
+
+            <div class="code-panel">
+                <h4>🚀 Prod Patch</h4>
+                <div class="file-label">overlays/prod/kustomization.yaml + patch.yaml</div>
+                <div class="code-block">
+<pre><code>resources: [../../base]
+patchesStrategicMerge: [patch.yaml]
+---
+spec:
+  replicas: 4
+  template:
+    spec:
+      containers:
+      - name: web
+        resources:
+          requests: {cpu: "500m"}
+          limits: {cpu: "1000m"}</code></pre>
+                </div>
+            </div>
+
+            <div class="equals-sign">=</div>
+
+            <div class="code-panel highlight">
+                <h4>✨ Final Output</h4>
+                <div class="file-label">Terminal Commands</div>
+                <div class="code-block">
+<pre><code>kustomize build overlays/dev   # Dev config
+kustomize build overlays/prod  # Prod config
+# Merges base + patches → Ready for GitOps (ArgoCD)</code></pre>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Section 3: KEDA -->
+    <section id="keda" class="section">
+        <div class="section-header">
+            <span class="section-number">03</span>
+            <h2>KEDA - Event Driven Autoscaling</h2>
+            <p class="section-subtitle">Smart scaling based on real workload, not just CPU</p>
+        </div>
+
+        <div class="explanation-block">
+            <h3>⚡ Why KEDA?</h3>
+            <p>Kubernetes comes with <strong>HPA (Horizontal Pod Autoscaler)</strong> that scales based on CPU and memory metrics. But real-world applications don't always correlate with CPU usage:</p>
+            
+            <div class="two-column-list">
+                <div>
+                    <h4>Traditional HPA Limitations:</h4>
+                    <ul class="benefit-list">
+                        <li>❌ SQS queue has 1000 messages but CPU is only 30%</li>
+                        <li>❌ Kafka consumer lag growing but memory looks fine</li>
+                        <li>❌ Cannot scale to zero (always 1+ pod running)</li>
+                        <li>❌ Only understands resource metrics</li>
+                    </ul>
+                </div>
+                <div>
+                    <h4>KEDA Advantages:</h4>
+                    <ul class="benefit-list">
+                        <li>✅ Scale based on SQS queue depth, Kafka lag, HTTP requests</li>
+                        <li>✅ Scale to ZERO when no work (save costs!)</li>
+                        <li>✅ Support for 50+ event sources (AWS, Azure, GCP, Prometheus)</li>
+                        <li>✅ Scale based on business metrics, not infrastructure</li>
+                    </ul>
+                </div>
+            </div>
+            
+            <p class="highlight-text">🎯 <strong>Perfect use case:</strong> Background job processors, event handlers, batch workers - anything that processes messages or events. When queue is empty, pods scale to zero. When messages arrive, instantly scale up.</p>
+        </div>
+
+        <div class="comparison-grid">
+            <div class="comparison-card">
+                <h4>Traditional HPA</h4>
+                <div class="metric-box old">
+                    <div class="metric">CPU > 70%</div>
+                    <div class="metric">Memory > 80%</div>
+                </div>
+                <p class="comparison-note">❌ Doesn't understand business metrics</p>
+            </div>
+
+            <div class="vs-divider">VS</div>
+
+            <div class="comparison-card highlight">
+                <h4>KEDA Scaling</h4>
+                <div class="metric-box new">
+                    <div class="metric">SQS Queue Depth > 5</div>
+                    <div class="metric">Kafka Lag > 100</div>
+                    <div class="metric">Prometheus Metric</div>
+                    <div class="metric">HTTP Requests/sec</div>
+                </div>
+                <p class="comparison-note">✅ Scales on actual workload</p>
+            </div>
+        </div>
+
+        <div class="code-showcase">
+            <div class="code-panel full-width">
+                <h4>ScaledObject Configuration</h4>
+                <div class="code-block">
+<pre><code>apiVersion: keda.sh/v1alpha1
+kind: ScaledObject
+metadata:
+  name: sqs-scaler
+spec:
+  scaleTargetRef:
+    name: worker-app
+  minReplicaCount: 0      # Scale to ZERO when idle
+  maxReplicaCount: 10
+  triggers:
+    - type: aws-sqs-queue
+      metadata:
+        queueURL: https://sqs.ap-south-1.amazonaws.com/123/myqueue
+        queueLength: "5"   # Scale when queue > 5 messages
+        awsRegion: "ap-south-1"</code></pre>
+                </div>
+            </div>
+        </div>
+
+        <div class="use-cases">
+            <h4>Perfect For:</h4>
+            <div class="use-case-grid">
+                <div class="use-case-card">📨 Background Workers</div>
+                <div class="use-case-card">🔄 ETL Jobs</div>
+                <div class="use-case-card">💳 Payment Processing</div>
+                <div class="use-case-card">🚨 Alert Handlers</div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Section 4: Karpenter -->
+    <section id="karpenter" class="section dark">
+        <div class="section-header">
+            <span class="section-number">04</span>
+            <h2>Karpenter</h2>
+            <p class="section-subtitle">Node autoscaling on steroids</p>
+        </div>
+
+        <div class="explanation-block">
+            <h3>🚀 Why Karpenter?</h3>
+            <p>Kubernetes <strong>Cluster Autoscaler</strong> has been the standard way to auto-scale worker nodes. But it has limitations:</p>
+            
+            <ul class="benefit-list">
+                <li><strong>Slow:</strong> Must work with Auto Scaling Groups (ASGs), which take 3-5 minutes to launch nodes</li>
+                <li><strong>Inflexible:</strong> You pre-define instance types in ASG. If your pod needs GPU but ASG only has CPU instances, tough luck</li>
+                <li><strong>Wasteful:</strong> Often provisions larger instances than needed</li>
+                <li><strong>Complex:</strong> Requires configuring multiple ASGs for different workload types</li>
+            </ul>
+
+            <h4>🎯 How Karpenter is Different:</h4>
+            <p><strong>Karpenter bypasses ASGs entirely</strong> and talks directly to EC2 API. When it sees a pending pod:</p>
+            <ol class="benefit-list">
+                <li>Reads the pod's resource requirements (CPU, memory, GPU, zone, arch)</li>
+                <li>Instantly selects the <strong>best-fit instance type</strong> from AWS's entire catalog</li>
+                <li>Launches it directly via EC2 API (30-60 seconds)</li>
+                <li>When node becomes empty, terminates it automatically</li>
+            </ol>
+
+            <p class="highlight-text">💰 <strong>Cost savings:</strong> Right-sized instances + support for Spot instances + automatic cleanup = 50-70% cost reduction in many cases.</p>
+        </div>
+
+        <div class="comparison-grid">
+            <div class="comparison-card">
+                <h4>Cluster Autoscaler</h4>
+                <div class="flow-steps">
+                    <div class="flow-step">1. Pod pending</div>
+                    <div class="flow-step">2. Check ASG configs</div>
+                    <div class="flow-step">3. Find matching node type</div>
+                    <div class="flow-step">4. Scale ASG</div>
+                    <div class="flow-step">5. Wait for node...</div>
+                </div>
+                <div class="timing old">⏱️ ~3-5 minutes</div>
+            </div>
+
+            <div class="vs-divider">VS</div>
+
+            <div class="comparison-card highlight">
+                <h4>Karpenter</h4>
+                <div class="flow-steps">
+                    <div class="flow-step">1. Pod pending</div>
+                    <div class="flow-step">2. Read Pod requirements</div>
+                    <div class="flow-step">3. Launch EXACT instance</div>
+                    <div class="flow-step">4. Done ✅</div>
+                </div>
+                <div class="timing new">⚡ ~30-60 seconds</div>
+            </div>
+        </div>
+
+        <div class="diagram-container">
+            <h3 class="diagram-title">Karpenter Intelligent Provisioning</h3>
+            <svg id="karpenter-flow" class="architecture-svg" viewBox="0 0 900 500"></svg>
+        </div>
+
+        <div class="content-grid">
+            <div class="code-panel">
+                <h4>Pod Resource Request</h4>
+                <div class="code-block">
+<pre><code>resources:
+  requests:
+    cpu: "2"
+    memory: "4Gi"
+    nvidia.com/gpu: "1"</code></pre>
+                </div>
+            </div>
+
+            <div class="code-panel">
+                <h4>Karpenter Provisioner</h4>
+                <div class="code-block">
+<pre><code>apiVersion: karpenter.sh/v1alpha5
+kind: Provisioner
+metadata:
+  name: default
+spec:
+  requirements:
+    - key: karpenter.sh/capacity-type
+      operator: In
+      values: ["spot", "on-demand"]
+    - key: node.kubernetes.io/instance-type
+      operator: In
+      values: ["t3", "c5", "m5"]
+  limits:
+    resources:
+      cpu: 200
+  ttlSecondsAfterEmpty: 30</code></pre>
+                </div>
+            </div>
+        </div>
+
+        <div class="benefits-grid">
+            <div class="benefit-card">
+                <div class="benefit-icon">⚡</div>
+                <div class="benefit-text">
+                    <strong>Faster Scaling</strong>
+                    <p>Direct EC2 API calls</p>
+                </div>
+            </div>
+            <div class="benefit-card">
+                <div class="benefit-icon">💰</div>
+                <div class="benefit-text">
+                    <strong>Cost Optimization</strong>
+                    <p>Right-sized instances</p>
+                </div>
+            </div>
+            <div class="benefit-card">
+                <div class="benefit-icon">🎯</div>
+                <div class="benefit-text">
+                    <strong>Smart Selection</strong>
+                    <p>Best fit for workload</p>
+                </div>
+            </div>
+            <div class="benefit-card">
+                <div class="benefit-icon">🧹</div>
+                <div class="benefit-text">
+                    <strong>Auto Cleanup</strong>
+                    <p>Removes empty nodes</p>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Section 5: eksctl -->
+    <section id="eksctl" class="section">
+        <div class="section-header">
+            <span class="section-number">05</span>
+            <h2>eksctl</h2>
+            <p class="section-subtitle">EKS in one command instead of 40 manual steps</p>
+        </div>
+
+        <div class="explanation-block">
+            <h3>🛠️ Why eksctl?</h3>
+            <p>Creating an EKS cluster manually through AWS Console or CloudFormation is extremely complex. You need to configure:</p>
+            
+            <div class="complexity-grid">
+                <div class="complexity-item">
+                    <strong>Networking:</strong>
+                    <ul>
+                        <li>VPC with public/private subnets across 3 AZs</li>
+                        <li>Internet Gateway & NAT Gateways</li>
+                        <li>Route tables & Security groups</li>
+                        <li>Subnet tagging for ELB discovery</li>
+                    </ul>
+                </div>
+                <div class="complexity-item">
+                    <strong>IAM & Security:</strong>
+                    <ul>
+                        <li>Cluster role with 10+ policies</li>
+                        <li>Node role with ECR, CloudWatch, CNI policies</li>
+                        <li>OIDC provider for service account authentication</li>
+                        <li>Pod execution roles</li>
+                    </ul>
+                </div>
+                <div class="complexity-item">
+                    <strong>Cluster Setup:</strong>
+                    <ul>
+                        <li>EKS control plane (15-20 min wait)</li>
+                        <li>Node groups or managed node groups</li>
+                        <li>CNI plugin configuration</li>
+                        <li>CoreDNS, kube-proxy setup</li>
+                    </ul>
+                </div>
+                <div class="complexity-item">
+                    <strong>kubectl Config:</strong>
+                    <ul>
+                        <li>Update kubeconfig file</li>
+                        <li>Configure aws-iam-authenticator</li>
+                        <li>Test cluster access</li>
+                        <li>Install add-ons</li>
+                    </ul>
+                </div>
+            </div>
+
+            <p><strong>eksctl</strong> is the official CLI tool from Weaveworks (now maintained by AWS) that automates ALL of this. One YAML file + one command = production-ready cluster.</p>
+            
+            <p class="highlight-text">🎯 <strong>Best practice:</strong> Use eksctl for cluster creation, GitOps tools (ArgoCD) for application deployments. Never click through AWS Console for EKS - it's error-prone and not reproducible.</p>
+        </div>
+
+        <div class="manual-vs-eksctl">
+            <div class="manual-way">
+                <h4>❌ Manual EKS Setup</h4>
+                <div class="step-list">
+                    <div class="manual-step">1. Create VPC with public/private subnets</div>
+                    <div class="manual-step">2. Create Internet Gateway</div>
+                    <div class="manual-step">3. Configure Route Tables</div>
+                    <div class="manual-step">4. Create Security Groups</div>
+                    <div class="manual-step">5. Create IAM roles for control plane</div>
+                    <div class="manual-step">6. Create IAM roles for worker nodes</div>
+                    <div class="manual-step">7. Set up OIDC provider</div>
+                    <div class="manual-step">8. Create EKS cluster via CloudFormation</div>
+                    <div class="manual-step">9. Wait 15-20 minutes...</div>
+                    <div class="manual-step">10. Create node group</div>
+                    <div class="manual-step">11. Configure kubectl context</div>
+                    <div class="manual-step">12. Install CNI plugin</div>
+                    <div class="manual-step">... and 28 more steps 😵</div>
+                </div>
+                <div class="time-badge old">⏱️ 2-3 hours</div>
+            </div>
+
+            <div class="eksctl-way">
+                <h4>✅ eksctl Way</h4>
+                <div class="code-block large">
+<pre><code>apiVersion: eksctl.io/v1alpha5
+kind: ClusterConfig
+metadata:
+  name: balacluster
+  region: ap-south-1
+  version: "1.28"
+
+nodeGroups:
+  - name: ng-spot
+    instanceType: t3.medium
+    desiredCapacity: 2
+    minSize: 1
+    maxSize: 5
+    spot: true
+    ssh:
+      allow: true
+      publicKeyName: my-key
+
+  - name: ng-gpu
+    instanceType: g4dn.xlarge
+    desiredCapacity: 1
+    labels:
+      workload: ml</code></pre>
+                </div>
+                <div class="command-highlight">
+                    <code>eksctl create cluster -f cluster.yaml</code>
+                </div>
+                <div class="time-badge new">⚡ 15-20 minutes (automated)</div>
+            </div>
+        </div>
+
+        <div class="what-eksctl-does">
+            <h4>What eksctl creates for you:</h4>
+            <div class="created-resources">
+                <div class="resource-badge">🌐 VPC with subnets</div>
+                <div class="resource-badge">🔐 IAM roles & policies</div>
+                <div class="resource-badge">☸️ EKS cluster</div>
+                <div class="resource-badge">🖥️ Node groups</div>
+                <div class="resource-badge">🔑 OIDC provider</div>
+                <div class="resource-badge">⚙️ kubectl config</div>
+                <div class="resource-badge">🔌 Add-ons (CNI, CoreDNS)</div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Section 6: OpenShift -->
+    <section id="openshift" class="section dark">
+        <div class="section-header">
+            <span class="section-number">06</span>
+            <h2>OpenShift</h2>
+            <p class="section-subtitle">Enterprise Kubernetes Platform by Red Hat</p>
+        </div>
+
+        <div class="explanation-block">
+            <h3>� What is OpenShift?</h3>
+            <p><strong>Red Hat OpenShift</strong> is an enterprise Kubernetes platform that extends the capabilities of vanilla Kubernetes. It's not a replacement for Kubernetes—it IS Kubernetes, but with enterprise-grade additions, security hardening, and developer tools built-in.</p>
+            
+            <div class="concept-breakdown">
+                <h4>OpenShift = Kubernetes + Enterprise Features</h4>
+                <p>Think of Kubernetes as a powerful engine, and OpenShift as a complete luxury vehicle built around that engine:</p>
+                <ul class="benefit-list">
+                    <li><strong>Kubernetes Core:</strong> All standard K8s features (Pods, Services, Deployments, etc.)</li>
+                    <li><strong>+ Security Layer:</strong> Hardened by default with Security Context Constraints (SCC)</li>
+                    <li><strong>+ Developer Tools:</strong> Source-to-Image (S2I), built-in CI/CD pipelines</li>
+                    <li><strong>+ Operations:</strong> Integrated monitoring, logging, registry, service mesh</li>
+                    <li><strong>+ Multi-tenancy:</strong> Project isolation, network policies, resource quotas</li>
+                    <li><strong>+ Enterprise Support:</strong> Red Hat backing with SLAs and certifications</li>
+                </ul>
+            </div>
+
+            <h4>🔐 Key OpenShift Features:</h4>
+            
+            <div class="openshift-features">
+                <div class="feature-block">
+                    <strong>1. Security Context Constraints (SCC)</strong>
+                    <p>OpenShift's security is stricter than vanilla Kubernetes:</p>
+                    <ul>
+                        <li>Containers <strong>cannot run as root</strong> by default (must explicitly allow)</li>
+                        <li>No privileged containers unless explicitly permitted</li>
+                        <li>SELinux policies enforced automatically</li>
+                        <li>FIPS compliance for government/banking sectors</li>
+                    </ul>
+                    <p class="highlight-text">🔒 In Kubernetes/EKS, containers can run as root by default—you must manually restrict this. OpenShift denies it by default.</p>
+                </div>
+
+                <div class="feature-block">
+                    <strong>2. Developer Experience - Source-to-Image (S2I)</strong>
+                    <p>OpenShift can automatically build and deploy applications from source code:</p>
+                    <div class="code-block">
+<pre><code>oc new-app nodejs~https://github.com/myrepo</code></pre>
+                    </div>
+                    <p>This single command:</p>
+                    <ul>
+                        <li>✅ Detects it's a Node.js application</li>
+                        <li>✅ Builds container image using S2I</li>
+                        <li>✅ Pushes to internal registry</li>
+                        <li>✅ Creates Deployment & Service</li>
+                        <li>✅ Exposes public Route (like Ingress)</li>
+                    </ul>
+                </div>
+
+                <div class="feature-block">
+                    <strong>3. Built-in Enterprise Operations</strong>
+                    <p>Everything you'd manually install on Kubernetes comes pre-configured:</p>
+                    <ul>
+                        <li><strong>Monitoring:</strong> Prometheus + Grafana + Alertmanager (pre-configured)</li>
+                        <li><strong>Logging:</strong> EFK stack (Elasticsearch, Fluentd, Kibana)</li>
+                        <li><strong>Registry:</strong> Internal container registry included</li>
+                        <li><strong>CI/CD:</strong> OpenShift Pipelines (Tekton) built-in</li>
+                        <li><strong>Service Mesh:</strong> One-click Istio installation</li>
+                        <li><strong>Operators:</strong> OperatorHub with 200+ certified operators</li>
+                    </ul>
+                </div>
+
+                <div class="feature-block">
+                    <strong>4. Web Console & Developer Tools</strong>
+                    <ul>
+                        <li>Rich web UI for both admins and developers</li>
+                        <li>Topology view showing application relationships</li>
+                        <li><code>oc</code> CLI (superset of kubectl with extra commands)</li>
+                        <li><code>odo</code> - developer-focused CLI for app deployment</li>
+                        <li>GitOps integration with ArgoCD</li>
+                    </ul>
+                </div>
+            </div>
+
+            <div class="openshift-console-preview">
+                <h4>🖥️ OpenShift Web Console</h4>
+                <div class="console-screenshot">
+                    <div style="padding: 3rem; text-align: center; background: rgba(0,0,0,0.3); border-radius: 10px; border: 2px solid var(--border-color);">
+                        <p style="font-size: 1.2rem; margin-bottom: 1rem;">🖥️ <strong>OpenShift Console Features:</strong></p>
+                        <ul style="list-style: none; padding: 1rem 0; text-align: left; max-width: 600px; margin: 0 auto;">
+                            <li style="padding: 0.3rem 0;">✅ Topology view with drag-and-drop visualization</li>
+                            <li style="padding: 0.3rem 0;">✅ Real-time resource monitoring and metrics</li>
+                            <li style="padding: 0.3rem 0;">✅ Integrated log streaming and terminal access</li>
+                            <li style="padding: 0.3rem 0;">✅ Developer and Administrator perspectives</li>
+                            <li style="padding: 0.3rem 0;">✅ One-click deployment from Git repositories</li>
+                        </ul>
+                    </div>
+                    <p class="screenshot-caption">OpenShift provides an enterprise-grade web console with visual topology and GitOps workflows</p>
+                </div>
+            </div>
+        </div>
+
+        <div class="openshift-equation">
+            <div class="equation-part">
+                <div class="equation-label">OpenShift</div>
+                <div class="equation-symbol">=</div>
+            </div>
+            <div class="equation-part">
+                <div class="equation-item">Kubernetes</div>
+                <div class="equation-symbol">+</div>
+            </div>
+            <div class="equation-part">
+                <div class="equation-item">Security</div>
+                <div class="equation-symbol">+</div>
+            </div>
+            <div class="equation-part">
+                <div class="equation-item">Developer Tools</div>
+                <div class="equation-symbol">+</div>
+            </div>
+            <div class="equation-part">
+                <div class="equation-item">Operations</div>
+            </div>
+        </div>
+
+        <div class="explanation-block">
+            <h3>🤔 Why Choose OpenShift When EKS Exists?</h3>
+            <p>This is a common question: <strong>"If AWS EKS gives us managed Kubernetes, why pay extra for OpenShift?"</strong></p>
+            
+            <div class="answer-block">
+                <h4>The Short Answer:</h4>
+                <p><strong>EKS = Managed Kubernetes infrastructure</strong><br>
+                <strong>OpenShift = Complete enterprise platform with everything included</strong></p>
+            </div>
+
+            <h4>When to Choose Each:</h4>
+            
+            <div class="two-column-list">
+                <div>
+                    <h4>Choose EKS When:</h4>
+                    <ul class="benefit-list">
+                        <li>You're comfortable assembling and managing individual tools</li>
+                        <li>You want flexibility to choose your own stack</li>
+                        <li>You're cloud-native on AWS and use AWS services heavily</li>
+                        <li>Budget-conscious (EKS is cheaper)</li>
+                        <li>Team has strong Kubernetes expertise</li>
+                        <li>Startups, tech companies with skilled DevOps teams</li>
+                    </ul>
+                </div>
+                <div>
+                    <h4>Choose OpenShift When:</h4>
+                    <ul class="benefit-list">
+                        <li>Security and compliance are critical (banking, healthcare, government)</li>
+                        <li>Need enterprise support with guaranteed SLAs</li>
+                        <li>Want "batteries included" - everything pre-integrated</li>
+                        <li>Multi-cloud or hybrid-cloud strategy (on-prem + cloud)</li>
+                        <li>Large enterprises with strict governance requirements</li>
+                        <li>Want faster developer onboarding with better UX</li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+
+        <div class="comparison-table">
+            <div class="table-header">
+                <div class="table-cell">Feature</div>
+                <div class="table-cell">EKS (Vanilla K8s)</div>
+                <div class="table-cell highlight">OpenShift</div>
+            </div>
+            
+            <div class="table-row">
+                <div class="table-cell"><strong>Base Platform</strong></div>
+                <div class="table-cell">Managed Kubernetes</div>
+                <div class="table-cell highlight">Kubernetes + Extensions</div>
+            </div>
+
+            <div class="table-row">
+                <div class="table-cell"><strong>Security</strong></div>
+                <div class="table-cell">Manual RBAC, PSP configuration</div>
+                <div class="table-cell highlight">✅ SCC enforced by default</div>
+            </div>
+
+            <div class="table-row">
+                <div class="table-cell"><strong>Monitoring</strong></div>
+                <div class="table-cell">Setup Prometheus yourself</div>
+                <div class="table-cell highlight">✅ Pre-configured stack</div>
+            </div>
+
+            <div class="table-row">
+                <div class="table-cell"><strong>Logging</strong></div>
+                <div class="table-cell">CloudWatch or install EFK</div>
+                <div class="table-cell highlight">✅ Built-in logging</div>
+            </div>
+
+            <div class="table-row">
+                <div class="table-cell"><strong>Image Registry</strong></div>
+                <div class="table-cell">Use ECR or install Harbor</div>
+                <div class="table-cell highlight">✅ Integrated registry</div>
+            </div>
+
+            <div class="table-row">
+                <div class="table-cell"><strong>CI/CD</strong></div>
+                <div class="table-cell">Setup Jenkins/Tekton</div>
+                <div class="table-cell highlight">✅ OpenShift Pipelines</div>
+            </div>
+
+            <div class="table-row">
+                <div class="table-cell"><strong>Developer UX</strong></div>
+                <div class="table-cell">kubectl + YAML files</div>
+                <div class="table-cell highlight">✅ S2I, web console, oc/odo CLI</div>
+            </div>
+
+            <div class="table-row">
+                <div class="table-cell"><strong>Multi-Cloud</strong></div>
+                <div class="table-cell">AWS only</div>
+                <div class="table-cell highlight">✅ AWS, Azure, GCP, On-prem</div>
+            </div>
+
+            <div class="table-row">
+                <div class="table-cell"><strong>Cost</strong></div>
+                <div class="table-cell">Lower (pay for EKS + nodes)</div>
+                <div class="table-cell highlight">Higher (subscription per node)</div>
+            </div>
+
+            <div class="table-row">
+                <div class="table-cell"><strong>Support</strong></div>
+                <div class="table-cell">AWS Support (for infrastructure)</div>
+                <div class="table-cell highlight">✅ Red Hat enterprise SLA</div>
+            </div>
+        </div>
+
+        <div class="enterprise-choice">
+            <h4>🏦 Who Uses OpenShift and Why?</h4>
+            <div class="enterprise-reasons">
+                <div class="reason-card">
+                    <div class="reason-icon">🏦</div>
+                    <div class="reason-text">
+                        <strong>Financial Services</strong>
+                        <p>Banks need compliance (PCI-DSS), security by default, and guaranteed support. Can't afford to "figure it out" with vanilla K8s.</p>
+                    </div>
+                </div>
+                <div class="reason-card">
+                    <div class="reason-icon">🏥</div>
+                    <div class="reason-text">
+                        <strong>Healthcare</strong>
+                        <p>HIPAA compliance, data sovereignty, on-premise requirements. OpenShift works anywhere, not just AWS.</p>
+                    </div>
+                </div>
+                <div class="reason-card">
+                    <div class="reason-icon">🏛️</div>
+                    <div class="reason-text">
+                        <strong>Government</strong>
+                        <p>FIPS 140-2 compliance, air-gapped deployments, strict security requirements. Red Hat is FedRAMP certified.</p>
+                    </div>
+                </div>
+                <div class="reason-card">
+                    <div class="reason-icon">📦</div>
+                    <div class="reason-text">
+                        <strong>Large Enterprises</strong>
+                        <p>Need vendor support, training, professional services. Prefer "complete package" over "assembly required".</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="key-concept big">
+            <div class="concept-icon">💡</div>
+            <div>
+                <strong>Bottom Line:</strong> EKS is great if you want Kubernetes-as-a-service and are comfortable building your platform. OpenShift is great if you want a complete, secure, supported platform out of the box.
+                <br><span class="muted">Neither is "better"—it depends on your organization's needs, compliance requirements, and expertise.</span>
+            </div>
+        </div>
+    </section>
+
+    <!-- Section 7: Operators -->
+    <section id="operators" class="section">
+        <div class="section-header">
+            <span class="section-number">07</span>
+            <h2>CRDs, Controllers & Operators</h2>
+            <p class="section-subtitle">How Kubernetes becomes magical ✨</p>
+        </div>
+
+        <div class="explanation-block">
+            <h3>🔮 Why CRDs, Controllers, and Operators Matter</h3>
+            <p>Kubernetes transforms from a <strong>"container orchestrator"</strong> into an <strong>"extensible platform for anything"</strong>.</p>
+            
+            <div class="concept-breakdown">
+                <h4>The Problem:</h4>
+                <p>Kubernetes knows: Pods, Services, Deployments. But what about Kafka clusters, PostgreSQL replication, SSL certificates, or AWS resources? <strong>This is where CRDs and Operators come in.</strong></p>
+            </div>
+
+            <h4>📚 The Three Building Blocks:</h4>
+            
+            <div class="building-blocks">
+                <div class="block-item">
+                    <div class="block-number">1️⃣</div>
+                    <div class="block-content">
+                        <h5>CRD (Custom Resource Definition)</h5>
+                        <p><strong>What:</strong> Define NEW Kubernetes object types.</p>
+                        <p><strong>Example:</strong> Install Kafka Operator → adds CRD → K8s learns "Kafka has replicas, storage, listeners"</p>
+                        <p><strong>Think:</strong> Like creating a new class in programming - extending the API</p>
+                    </div>
+                </div>
+
+                <div class="block-item">
+                    <div class="block-number">2️⃣</div>
+                    <div class="block-content">
+                        <h5>CR (Custom Resource)</h5>
+                        <p><strong>What:</strong> Instance of a CRD - the actual object you create.</p>
+                        <p><strong>Example:</strong> <code>kind: Kafka, name: my-cluster, replicas: 3</code></p>
+                        <p><strong>Think:</strong> CRD = class definition, CR = object instance</p>
+                    </div>
+                </div>
+
+                <div class="block-item">
+                    <div class="block-number">3️⃣</div>
+                    <div class="block-content">
+                        <h5>Controller / Operator</h5>
+                        <p><strong>What:</strong> Watches CRs and makes desired state happen.</p>
+                        <p><strong>Operator:</strong> Smart controller with domain knowledge (install, upgrade, backup, failover)</p>
+                        <p><strong>Think:</strong> Smart automation bot managing complex apps</p>
+                    </div>
+                </div>
+            </div>
+
+            <h4>🎯 Real-World Examples:</h4>
+            <div class="real-world-examples">
+                <div class="example-card">
+                    <strong>🗄️ Database:</strong> Postgres, MySQL, MongoDB Operators
+                </div>
+                <div class="example-card">
+                    <strong>☁️ Cloud:</strong> AWS ACK, Azure Service Operator
+                </div>
+                <div class="example-card">
+                    <strong>🔧 Infrastructure:</strong> Cert Manager, Prometheus Operator
+                </div>
+                <div class="example-card">
+                    <strong>📦 Apps:</strong> Kafka (Strimzi), ArgoCD, Elasticsearch
+                </div>
+            </div>
+
+            <h4>💡 Why This Matters:</h4>
+            <p class="highlight-text"><strong>Without Operators:</strong> Complex Helm charts, bash scripts, manual procedures. Scary upgrades.</p>
+            <p class="highlight-text"><strong>With Operators:</strong> Write <code>kind: Kafka, replicas: 3</code> → Operator handles install, configure, monitor, upgrade, heal.</p>
+        </div>
+
+        <div class="operator-hierarchy">
+            <div class="hierarchy-card">
+                <div class="hierarchy-number">1</div>
+                <h4>CRD</h4>
+                <p>Extends K8s API</p>
+                <div class="code-snippet">
+<pre><code>kind: Kafka
+kind: Certificate</code></pre>
+                </div>
+            </div>
+
+            <div class="hierarchy-arrow">↓</div>
+
+            <div class="hierarchy-card">
+                <div class="hierarchy-number">2</div>
+                <h4>CR</h4>
+                <p>Instance of CRD</p>
+                <div class="code-snippet">
+<pre><code>apiVersion: kafka.strimzi.io/v1beta2
+kind: Kafka
+metadata:
+  name: my-cluster
+spec:
+  kafka:
+    replicas: 3</code></pre>
+                </div>
+            </div>
+
+            <div class="hierarchy-arrow">↓</div>
+
+            <div class="hierarchy-card highlight">
+                <div class="hierarchy-number">3</div>
+                <h4>Operator</h4>
+                <p>Makes magic happen</p>
+                <div class="controller-actions">
+                    <div class="action">✅ Creates brokers</div>
+                    <div class="action">✅ Configures ZooKeeper</div>
+                    <div class="action">✅ Sets up Services</div>
+                    <div class="action">✅ Handles upgrades</div>
+                    <div class="action">✅ Auto-heals failures</div>
+                </div>
+            </div>
+        </div>
+
+        <div class="diagram-container">
+            <h3 class="diagram-title">Operator Pattern in Action</h3>
+            <svg id="operator-flow" class="architecture-svg" viewBox="0 0 900 500"></svg>
+        </div>
+
+        <div class="operator-examples">
+            <h4>🎯 Popular Operators in the Wild:</h4>
+            <div class="operator-grid">
+                <div class="operator-card">
+                    <div class="operator-name">Kafka Operator</div>
+                    <div class="operator-desc">Strimzi - manages Kafka clusters</div>
+                </div>
+                <div class="operator-card">
+                    <div class="operator-name">Prometheus Operator</div>
+                    <div class="operator-desc">Monitoring & alerting automation</div>
+                </div>
+                <div class="operator-card">
+                    <div class="operator-name">EBS CSI Driver</div>
+                    <div class="operator-desc">AWS EBS volume management</div>
+                </div>
+                <div class="operator-card">
+                    <div class="operator-name">Cert Manager</div>
+                    <div class="operator-desc">SSL certificate automation</div>
+                </div>
+                <div class="operator-card">
+                    <div class="operator-name">ArgoCD Operator</div>
+                    <div class="operator-desc">GitOps continuous delivery</div>
+                </div>
+                <div class="operator-card">
+                    <div class="operator-name">MySQL Operator</div>
+                    <div class="operator-desc">Database cluster management</div>
+                </div>
+            </div>
+        </div>
+
+        <div class="key-concept big">
+            <div class="concept-icon">🚀</div>
+            <div>
+                <strong>This is how Kubernetes transforms</strong>
+                <br>
+                <span class="muted">From a "container scheduler" → Into an extensible platform for ANY workload</span>
+            </div>
+        </div>
+    </section>
+
+    <!-- Final Section: Summary -->
+    <section id="summary" class="section landing">
+        <div class="stars"></div>
+        <div class="content-wrapper">
+            <h2 class="summary-title">
+                <span class="gradient-text">Modern Cloud-Native Stack</span>
+            </h2>
+            
+            <div class="summary-grid">
+                <div class="summary-card">
+                    <div class="summary-icon">☸️</div>
+                    <h4>Kubernetes</h4>
+                    <p>Declarative container orchestration platform</p>
+                </div>
+
+                <div class="summary-card">
+                    <div class="summary-icon">🔧</div>
+                    <h4>Kustomize</h4>
+                    <p>Clean YAML management without templates</p>
+                </div>
+
+                <div class="summary-card">
+                    <div class="summary-icon">⚡</div>
+                    <h4>KEDA</h4>
+                    <p>Event-driven autoscaling for real workloads</p>
+                </div>
+
+                <div class="summary-card">
+                    <div class="summary-icon">🚀</div>
+                    <h4>Karpenter</h4>
+                    <p>Intelligent node provisioning</p>
+                </div>
+
+                <div class="summary-card">
+                    <div class="summary-icon">🛠️</div>
+                    <h4>eksctl</h4>
+                    <p>EKS cluster creation simplified</p>
+                </div>
+
+                <div class="summary-card">
+                    <div class="summary-icon">🎯</div>
+                    <h4>OpenShift</h4>
+                    <p>Enterprise governance & security</p>
+                </div>
+
+                <div class="summary-card">
+                    <div class="summary-icon">🔮</div>
+                    <h4>CRDs & Operators</h4>
+                    <p>Extend Kubernetes into a platform</p>
+                </div>
+            </div>
+
+            <div class="final-message">
+                <h3>This is modern cloud-native architecture.</h3>
+                <p>Not just containers. Not just orchestration.</p>
+                <p><strong>A complete platform for building scalable, resilient systems.</strong></p>
+            </div>
+        </div>
+    </section>
+
+    <script src="script.js"></script>
+</body>
+</html>
