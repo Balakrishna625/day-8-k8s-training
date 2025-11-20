@@ -212,13 +212,61 @@
 kind: Deployment
 metadata:
   name: webapp
+  labels:
+    app: webapp
+    team: platform
 spec:
   replicas: 1
+  selector:
+    matchLabels:
+      app: webapp
+  template:
+    metadata:
+      labels:
+        app: webapp
+    spec:
+      containers:
+      - name: web
+        image: nginx:1.21
+        ports:
+        - containerPort: 80
+        env:
+        - name: ENV
+          value: "base"
+        resources:
+          requests:
+            cpu: "100m"
+            memory: "128Mi"
+          limits:
+            cpu: "200m"
+            memory: "256Mi"
+        livenessProbe:
+          httpGet:
+            path: /health
+            port: 80
+          initialDelaySeconds: 30
+        readinessProbe:
+          httpGet:
+            path: /ready
+            port: 80</code></pre>
+                </div>
+            </div>
+
+            <div class="plus-sign">+</div>
+
+            <div class="code-panel">
+                <h4>🔧 Dev Patch</h4>
+                <div class="file-label">overlays/dev/patch.yaml</div>
+                <div class="code-block">
+<pre><code>spec:
+  replicas: 2
   template:
     spec:
       containers:
       - name: web
-        image: nginx:latest
+        env:
+        - name: ENV
+          value: "dev"
         resources:
           requests:
             cpu: "200m"</code></pre>
@@ -228,42 +276,25 @@ spec:
             <div class="plus-sign">+</div>
 
             <div class="code-panel">
-                <h4>🔧 Dev Patch</h4>
-                <div class="file-label">overlays/dev/kustomization.yaml + patch.yaml</div>
-                <div class="code-block">
-<pre><code>resources: [../../base]
-patchesStrategicMerge: [patch.yaml]
----
-spec:
-  replicas: 2
-  template:
-    spec:
-      containers:
-      - name: web
-        resources:
-          requests: {cpu: "300m"}
-          limits: {cpu: "500m"}</code></pre>
-                </div>
-            </div>
-
-            <div class="plus-sign">+</div>
-
-            <div class="code-panel">
                 <h4>🚀 Prod Patch</h4>
-                <div class="file-label">overlays/prod/kustomization.yaml + patch.yaml</div>
+                <div class="file-label">overlays/prod/patch.yaml</div>
                 <div class="code-block">
-<pre><code>resources: [../../base]
-patchesStrategicMerge: [patch.yaml]
----
-spec:
-  replicas: 4
+<pre><code>spec:
+  replicas: 5
   template:
     spec:
       containers:
       - name: web
+        env:
+        - name: ENV
+          value: "production"
         resources:
-          requests: {cpu: "500m"}
-          limits: {cpu: "1000m"}</code></pre>
+          requests:
+            cpu: "500m"
+            memory: "512Mi"
+          limits:
+            cpu: "1000m"
+            memory: "1Gi"</code></pre>
                 </div>
             </div>
 
@@ -273,9 +304,9 @@ spec:
                 <h4>✨ Final Output</h4>
                 <div class="file-label">Terminal Commands</div>
                 <div class="code-block">
-<pre><code>kustomize build overlays/dev   # Dev config
-kustomize build overlays/prod  # Prod config
-# Merges base + patches → Ready for GitOps (ArgoCD)</code></pre>
+<pre><code>kustomize build overlays/dev   # Dev: 2 replicas
+kustomize build overlays/prod  # Prod: 5 replicas
+# Base has all common config, overlays patch only what changes!</code></pre>
                 </div>
             </div>
         </div>
@@ -708,23 +739,6 @@ nodeGroups:
                         <li><code>odo</code> - developer-focused CLI for app deployment</li>
                         <li>GitOps integration with ArgoCD</li>
                     </ul>
-                </div>
-            </div>
-
-            <div class="openshift-console-preview">
-                <h4>🖥️ OpenShift Web Console</h4>
-                <div class="console-screenshot">
-                    <div style="padding: 3rem; text-align: center; background: rgba(0,0,0,0.3); border-radius: 10px; border: 2px solid var(--border-color);">
-                        <p style="font-size: 1.2rem; margin-bottom: 1rem;">🖥️ <strong>OpenShift Console Features:</strong></p>
-                        <ul style="list-style: none; padding: 1rem 0; text-align: left; max-width: 600px; margin: 0 auto;">
-                            <li style="padding: 0.3rem 0;">✅ Topology view with drag-and-drop visualization</li>
-                            <li style="padding: 0.3rem 0;">✅ Real-time resource monitoring and metrics</li>
-                            <li style="padding: 0.3rem 0;">✅ Integrated log streaming and terminal access</li>
-                            <li style="padding: 0.3rem 0;">✅ Developer and Administrator perspectives</li>
-                            <li style="padding: 0.3rem 0;">✅ One-click deployment from Git repositories</li>
-                        </ul>
-                    </div>
-                    <p class="screenshot-caption">OpenShift provides an enterprise-grade web console with visual topology and GitOps workflows</p>
                 </div>
             </div>
         </div>
